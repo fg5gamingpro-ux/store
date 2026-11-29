@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop</title>
+<link rel="manifest" href="manifest-store.json"><meta name="theme-color" content="#0f766e"><link rel="apple-touch-icon" href="store-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14213d;--mute:#5d6b82;--acc:#0f766e;--acc2:#f4a300;--line:#d8e0e8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--mute:#93a3b8;--acc:#2dd4bf;--line:#26354a}}
+*{box-sizing:border-box}body{margin:0;font-family:Sora,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:20px;margin:0}input,button{font:inherit;color:inherit}
+input{width:200px;max-width:50vw;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.em{font-size:54px;text-align:center;background:var(--bg);border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.em img{width:100%;height:100%;object-fit:cover}.price{font-weight:700;font-size:18px}.mute{color:var(--mute);font-size:13px}
+.buy{display:block;background:var(--acc2);color:#14213d;text-align:center;text-decoration:none;padding:13px;border-radius:8px;font-weight:700}
+#md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:20}#md.open{display:flex}
+#md .box{background:var(--card);border-radius:16px;max-width:560px;width:100%;max-height:94vh;overflow:auto;padding:14px;display:grid;gap:10px}
+.cw{position:relative}.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px;background:var(--bg);scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+.car>div{flex:0 0 100%;scroll-snap-align:center;height:min(60vh,420px);display:flex;align-items:center;justify-content:center;font-size:110px}
+.car img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+.ar{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;padding:0;background:rgba(0,0,0,.55);color:#fff;border:0;font-size:20px}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+.desc{white-space:pre-wrap;line-height:1.5}
+#lb{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:30;touch-action:pan-y}#lb.open{display:flex}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}#lb .ar{background:rgba(255,255,255,.2)}
+.p{padding:8px;gap:4px;border-radius:12px}.p b{font-size:13px;line-height:1.3}.p .price{font-size:14px}.em{border-radius:8px}main{padding:14px}
+</style></head><body>
+<header><h1>🛍️ Shop</h1><input id="q" placeholder="Search apps"></header>
+<main><div class="grid" id="grid"></div></main>
+<div id="md"></div>
+<div id="lb"><button class="ar" id="lp" style="left:10px">‹</button><img id="li" alt=""><button class="ar" id="ln" style="right:10px">›</button><button class="ar" id="lx" style="top:24px;right:10px;transform:none">✕</button></div>
+<script src="config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,onSnapshot,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+let db={products:[],tg:''},cur=[],ci=0;
+try{const fs=getFirestore(initializeApp(window.FIREBASE_CONFIG));
+onSnapshot(collection(fs,'products'),sn=>{db.products=sn.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.created?.seconds||0)-(x.created?.seconds||0));render()},e=>{$('#grid').innerHTML='<p class="mute">Could not load apps. Check config.js and Firestore rules.</p>'});
+onSnapshot(doc(fs,'settings','shop'),d=>{db.tg=d.exists()?d.data().tg||'':'';render()})}catch(e){}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const real=v=>/^(https?:|data:image)/.test(v||'');
+const imgs=p=>(p.imgs&&p.imgs.length?p.imgs:real(p.img)?[p.img]:[]);
+const one=(p,i)=>{const a=imgs(p);return a.length?`<img src="${esc(a[i||0])}" alt="">`:esc(p.img||'📦')};
+const buyUrl=p=>{const u=(db.tg||'').trim();return u?`https://t.me/${u}?text=${encodeURIComponent('Hi, I want to buy: '+p.name+' ($'+p.price.toFixed(2)+')')}`:''};
+const btn=p=>{const u=buyUrl(p);return p.stock<1?'<div class="mute">Sold out</div>':u?`<a class="buy" href="${esc(u)}" target="_blank" rel="noopener">Buy now</a>`:'<div class="mute">Buying is not set up yet.</div>'};
+function render(){const t=$('#q').value.toLowerCase();
+$('#grid').innerHTML=db.products.filter(p=>p.name.toLowerCase().includes(t)).map(p=>`<div class="p" data-view="${p.id}"><div class="em">${one(p)}</div><b>${esc(p.name)}</b><span class="price">$${p.price.toFixed(2)}</span></div>`).join('')||'<p class="mute">No apps found.</p>'}
+function view(id){const p=db.products.find(p=>p.id==id);if(!p)return;cur=imgs(p);
+const slides=cur.length?cur.map((s,i)=>`<div><img data-zoom="${i}" src="${esc(s)}" alt=""></div>`).join(''):`<div>${esc(p.img||'📦')}</div>`;
+const many=cur.length>1;
+$('#md').innerHTML=`<div class="box"><div class="cw"><div class="car" id="car">${slides}</div>${many?'<button class="ar" data-go="-1" style="left:8px">‹</button><button class="ar" data-go="1" style="right:8px">›</button>':''}</div>${many?`<div class="dots" id="dots">${cur.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}<h2 style="margin:0">${esc(p.name)}</h2><span class="price">$${p.price.toFixed(2)}</span><div class="desc">${esc(p.desc||'')}</div>${btn(p)}<button id="mx">Close</button></div>`;
+$('#md').classList.add('open');
+const car=$('#car');car.onscroll=()=>{const i=Math.round(car.scrollLeft/car.clientWidth);document.querySelectorAll('#dots i').forEach((d,k)=>d.classList.toggle('on',k===i))}}
+function lb(i){ci=(i+cur.length)%cur.length;$('#li').src=cur[ci];$('#lb').classList.add('open')}
+document.addEventListener('click',e=>{const t=e.target;
+if(t.dataset.zoom!==undefined){lb(+t.dataset.zoom);return}
+if(t.dataset.go){const c=$('#car');c.scrollBy({left:c.clientWidth*t.dataset.go,behavior:'smooth'});return}
+if(t.id==='lp'){lb(ci-1);return}if(t.id==='ln'){lb(ci+1);return}
+if(t.id==='lx'){$('#lb').classList.remove('open');return}
+if(t.id==='mx'||t.id==='md'){$('#md').classList.remove('open');return}
+const v=t.closest('[data-view]');if(v)view(v.dataset.view)});
+let sx=0;$('#lb').addEventListener('touchstart',e=>sx=e.touches[0].clientX);
+$('#lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)lb(ci+(d<0?1:-1))});
+document.addEventListener('keydown',e=>{if($('#lb').classList.contains('open')){if(e.key==='ArrowLeft')lb(ci-1);if(e.key==='ArrowRight')lb(ci+1);if(e.key==='Escape')$('#lb').classList.remove('open')}else if(e.key==='Escape')$('#md').classList.remove('open')});
+$('#q').addEventListener('input',render);
+render();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
